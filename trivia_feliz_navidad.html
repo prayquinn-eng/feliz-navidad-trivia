@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivia Navideña: José Feliciano</title>
+    <!-- Tailwind CSS para diseño responsivo y moderno -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fuente Inter y Playfair Display para un toque festivo y elegante -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilos personalizados para la estética navideña y animaciones */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #064e3b 0%, #022c22 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #f8fafc;
+        }
+
+        .font-festive {
+            font-family: 'Playfair Display', serif;
+        }
+
+        /* Animación sutil de copos de nieve y notas musicales cayendo */
+        .snowflake {
+            position: fixed;
+            top: -10%;
+            color: rgba(255, 255, 255, 0.25);
+            user-select: none;
+            pointer-events: none;
+            z-index: 0;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% {
+                transform: translateY(-10vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                transform: translateY(110vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Efecto de brillo dorado sutil en la tarjeta principal */
+        .festive-card {
+            background: rgba(6, 78, 59, 0.75);
+            backdrop-filter: blur(12px);
+            border: 2px solid rgba(251, 191, 36, 0.4);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 25px rgba(251, 191, 36, 0.15);
+        }
+
+        /* Botones de opciones interactivos */
+        .option-btn {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 1.5px solid rgba(251, 191, 36, 0.3);
+            background: rgba(255, 255, 255, 0.07);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: rgba(251, 191, 36, 0.15);
+            border-color: #fbbf24;
+            box-shadow: 0 4px 12px rgba(251, 191, 36, 0.2);
+        }
+
+        .option-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        /* Estados de respuesta correcta e incorrecta */
+        .option-correct {
+            background: #15803d !important;
+            border-color: #4ade80 !important;
+            color: #ffffff !important;
+            box-shadow: 0 0 15px rgba(74, 222, 128, 0.4) !important;
+        }
+
+        .option-wrong {
+            background: #991b1b !important;
+            border-color: #f87171 !important;
+            color: #ffffff !important;
+            opacity: 0.9;
+        }
+
+        .option-dimmed {
+            opacity: 0.45;
+        }
+
+        /* Animación de entrada para elementos dinámicos */
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .animate-enter {
+            animation: fadeInScale 0.35s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4 sm:p-6 relative">
+
+    <!-- Contenedor para partículas festivas de fondo -->
+    <div id="snow-container" aria-hidden="true"></div>
+
+    <!-- Contenedor Principal del Juego -->
+    <main class="w-full max-w-xl relative z-10">
+        
+        <!-- Encabezado Festivo -->
+        <header class="text-center mb-6">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-800/80 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-semibold tracking-wider uppercase mb-3 shadow-md">
+                <span>🎄</span> Edición Especial Navideña <span>🎸</span>
+            </div>
+            <h1 class="font-festive text-3xl sm:text-4xl md:text-5xl font-bold text-amber-300 drop-shadow-md">
+                Trivia: Feliz Navidad
+            </h1>
+            <p class="text-emerald-100/85 text-sm sm:text-base mt-2">
+                ¿Cuánto sabes sobre José Feliciano y su clásico inmortal?
+            </p>
+        </header>
+
+        <!-- Tarjeta de Juego -->
+        <section id="game-card" class="festive-card rounded-3xl p-6 sm:p-8 transition-all duration-300">
+            
+            <!-- Vista de Preguntas -->
+            <div id="quiz-screen">
+                <!-- Barra de progreso y contador -->
+                <div class="flex items-center justify-between text-xs sm:text-sm font-semibold text-amber-300 mb-2">
+                    <span id="question-counter">Pregunta 1 de 3</span>
+                    <span id="score-badge" class="bg-emerald-950/70 px-3 py-1 rounded-full border border-amber-400/30">
+                        Puntos: 0
+                    </span>
+                </div>
+
+                <!-- Barra visual de progreso -->
+                <div class="w-full bg-emerald-950/80 h-2.5 rounded-full overflow-hidden mb-6 border border-emerald-700/50">
+                    <div id="progress-bar" class="bg-gradient-to-r from-red-500 via-amber-400 to-emerald-400 h-full transition-all duration-500 rounded-full" style="width: 33.33%;"></div>
+                </div>
+
+                <!-- Texto de la Pregunta -->
+                <h2 id="question-text" class="text-xl sm:text-2xl font-bold text-white leading-snug mb-6 animate-enter">
+                    Cargando pregunta...
+                </h2>
+
+                <!-- Contenedor de Opciones -->
+                <div id="options-container" class="space-y-3 sm:space-y-4">
+                    <!-- Las opciones se generan dinámicamente con JS -->
+                </div>
+
+                <!-- Caja de Retroalimentación / Dato Curioso -->
+                <div id="feedback-box" class="hidden mt-6 p-4 rounded-2xl border animate-enter">
+                    <div class="flex items-start gap-3">
+                        <span id="feedback-icon" class="text-2xl mt-0.5">✨</span>
+                        <div>
+                            <h3 id="feedback-title" class="font-bold text-base sm:text-lg"></h3>
+                            <p id="feedback-fact" class="text-sm text-emerald-50/90 mt-1 leading-relaxed"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón Siguiente -->
+                <div class="mt-6 flex justify-end">
+                    <button id="next-btn" class="hidden w-full sm:w-auto px-6 py-3.5 rounded-xl font-bold text-emerald-950 bg-gradient-to-r from-amber-300 to-amber-500 hover:from-amber-200 hover:to-amber-400 shadow-lg shadow-amber-500/20 transition-all transform hover:scale-[1.02] active:scale-[0.98] cursor-pointer">
+                        Siguiente Pregunta →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vista de Resultados Finales -->
+            <div id="result-screen" class="hidden text-center py-4 animate-enter">
+                <div id="result-emoji" class="text-6xl mb-4">🎶</div>
+                <h2 class="font-festive text-3xl sm:text-4xl font-bold text-amber-300 mb-2">
+                    ¡Trivia Completada!
+                </h2>
+                
+                <!-- Puntuación Final -->
+                <div class="my-6 inline-block bg-emerald-950/80 border-2 border-amber-400/50 rounded-2xl px-8 py-5 shadow-inner">
+                    <p class="text-xs uppercase tracking-widest text-emerald-300 font-semibold mb-1">Tu Puntuación Final</p>
+                    <p class="text-4xl sm:text-5xl font-extrabold text-white">
+                        <span id="final-score" class="text-amber-400">0</span> <span class="text-2xl text-emerald-200/70">/ 3</span>
+                    </p>
+                </div>
+
+                <!-- Mensaje Personalizado -->
+                <p id="result-message" class="text-base sm:text-lg text-emerald-50 max-w-md mx-auto leading-relaxed mb-8">
+                    ¡Buen trabajo!
+                </p>
+
+                <!-- Botón Reiniciar -->
+                <button id="restart-btn" class="w-full sm:w-auto px-8 py-4 rounded-xl font-bold text-white bg-gradient-to-r from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 border border-amber-400/40 shadow-lg shadow-red-900/50 transition-all transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer">
+                    🔄 Jugar de nuevo
+                </button>
+            </div>
+
+        </section>
+
+        <!-- Pie de página sutil -->
+        <footer class="text-center mt-6 text-xs text-emerald-200/50">
+            "¡Próspero año y felicidad!" 🎶
+        </footer>
+    </main>
+
+    <script>
+        /**
+         * Base de datos de preguntas sobre José Feliciano y "Feliz Navidad"
+         */
+        const triviaData = [
+            {
+                question: "¿De dónde es originario José Feliciano?",
+                options: [
+                    "Puerto Rico",
+                    "México",
+                    "España",
+                    "Colombia"
+                ],
+                correctIndex: 0,
+                fact: "Dato curioso: José Feliciano nació en Lares, Puerto Rico, en 1945, antes de mudarse con su familia a Nueva York cuando tenía 5 años."
+            },
+            {
+                question: "¿En qué año se lanzó oficialmente la canción «Feliz Navidad»?",
+                options: [
+                    "1965",
+                    "1970",
+                    "1975",
+                    "1982"
+                ],
+                correctIndex: 1,
+                fact: "Dato curioso: Fue grabada y lanzada en 1970. Con apenas 19 palabras en total (en español e inglés), se convirtió en uno de los temas navideños más escuchados del mundo."
+            },
+            {
+                question: "¿Cuál fue la inspiración detrás de la creación de «Feliz Navidad»?",
+                options: [
+                    "Ganó una apuesta en una estación de radio",
+                    "La escribió por encargo para una película de Hollywood",
+                    "Se sentía nostálgico lejos de su familia en Nueva York",
+                    "Fue un regalo de bodas para un amigo"
+                ],
+                correctIndex: 2,
+                fact: "Dato curioso: Mientras estaba en un estudio de Los Ángeles extrañando las celebraciones navideñas tradicionales con su familia en Nueva York, compuso la canción en menos de 10 minutos para unir ambas culturas."
+            }
+        ];
+
+        // Variables de estado del juego
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answered = false;
+
+        // Referencias al DOM
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        const questionCounter = document.getElementById('question-counter');
+        const scoreBadge = document.getElementById('score-badge');
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackFact = document.getElementById('feedback-fact');
+        const nextBtn = document.getElementById('next-btn');
+        const finalScoreEl = document.getElementById('final-score');
+        const resultEmoji = document.getElementById('result-emoji');
+        const resultMessage = document.getElementById('result-message');
+        const restartBtn = document.getElementById('restart-btn');
+
+        /**
+         * Genera partículas navideñas sutiles en el fondo (nieve y notas musicales)
+         */
+        function createFestiveBackground() {
+            const container = document.getElementById('snow-container');
+            const symbols = ['❄', '♪', '♫', '✦', '❄'];
+            const count = 22;
+
+            for (let i = 0; i < count; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'snowflake';
+                flake.textContent = symbols[i % symbols.length];
+                
+                // Posición, tamaño y velocidad aleatorios
+                const left = Math.random() * 100;
+                const size = Math.random() * 14 + 12;
+                const duration = Math.random() * 10 + 10;
+                const delay = Math.random() * 10;
+
+                flake.style.left = `${left}vw`;
+                flake.style.fontSize = `${size}px`;
+                flake.style.animationDuration = `${duration}s`;
+                flake.style.animationDelay = `-${delay}s`;
+
+                container.appendChild(flake);
+            }
+        }
+
+        /**
+         * Carga y renderiza la pregunta actual en la interfaz
+         */
+        function loadQuestion() {
+            answered = false;
+            const currentData = triviaData[currentQuestionIndex];
+
+            // Actualizar contador y barra de progreso
+            questionCounter.textContent = `Pregunta ${currentQuestionIndex + 1} de ${triviaData.length}`;
+            const progressPercent = ((currentQuestionIndex + 1) / triviaData.length) * 100;
+            progressBar.style.width = `${progressPercent}%`;
+
+            // Reiniciar animación del texto de la pregunta
+            questionText.classList.remove('animate-enter');
+            void questionText.offsetWidth; // Forzar reflow para reiniciar animación
+            questionText.classList.add('animate-enter');
+            questionText.textContent = currentData.question;
+
+            // Ocultar retroalimentación y botón siguiente
+            feedbackBox.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+
+            // Limpiar y crear botones de opciones
+            optionsContainer.innerHTML = '';
+            const letters = ['A', 'B', 'C', 'D'];
+
+            currentData.options.forEach((optionText, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'option-btn w-full text-left p-4 rounded-2xl flex items-center gap-3.5 text-white font-medium text-sm sm:text-base cursor-pointer animate-enter';
+                button.style.animationDelay = `${index * 0.06}s`;
+
+                button.innerHTML = `
+                    <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 font-bold flex items-center justify-center shrink-0 text-sm">
+                        ${letters[index]}
+                    </span>
+                    <span class="flex-1">${optionText}</span>
+                `;
+
+                button.addEventListener('click', () => handleOptionSelect(index, button));
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        /**
+         * Maneja la selección de una respuesta por parte del usuario
+         */
+        function handleOptionSelect(selectedIndex, selectedButton) {
+            if (answered) return;
+            answered = true;
+
+            const currentData = triviaData[currentQuestionIndex];
+            const isCorrect = selectedIndex === currentData.correctIndex;
+            const allButtons = optionsContainer.querySelectorAll('button');
+
+            // Deshabilitar todos los botones y aplicar estilos visuales
+            allButtons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('cursor-pointer');
+
+                if (idx === currentData.correctIndex) {
+                    btn.classList.add('option-correct');
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('option-wrong');
+                } else {
+                    btn.classList.add('option-dimmed');
+                }
+            });
+
+            // Actualizar puntuación y configurar mensaje de retroalimentación
+            if (isCorrect) {
+                score++;
+                scoreBadge.textContent = `Puntos: ${score}`;
+                feedbackBox.className = 'mt-6 p-4 rounded-2xl border border-emerald-400/50 bg-emerald-900/70 animate-enter';
+                feedbackIcon.textContent = '🎉';
+                feedbackTitle.textContent = '¡Correcto! ¡Felicidades!';
+                feedbackTitle.className = 'font-bold text-base sm:text-lg text-emerald-300';
+            } else {
+                feedbackBox.className = 'mt-6 p-4 rounded-2xl border border-red-400/50 bg-red-950/70 animate-enter';
+                feedbackIcon.textContent = '🎄';
+                feedbackTitle.textContent = '¡Casi! Esa no era la respuesta.';
+                feedbackTitle.className = 'font-bold text-base sm:text-lg text-red-300';
+            }
+
+            feedbackFact.textContent = currentData.fact;
+            feedbackBox.classList.remove('hidden');
+
+            // Cambiar texto del botón si es la última pregunta
+            if (currentQuestionIndex === triviaData.length - 1) {
+                nextBtn.textContent = 'Ver Resultados 🏆';
+            } else {
+                nextBtn.textContent = 'Siguiente Pregunta →';
+            }
+            nextBtn.classList.remove('hidden');
+        }
+
+        /**
+         * Avanza a la siguiente pregunta o muestra la pantalla final
+         */
+        function handleNext() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < triviaData.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        /**
+         * Muestra la pantalla de puntuación final con un mensaje acorde al desempeño
+         */
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            finalScoreEl.textContent = score;
+
+            if (score === 3) {
+                resultEmoji.textContent = '👑🎸';
+                resultMessage.textContent = '¡Puntuación perfecta! Eres un verdadero experto en José Feliciano. ¡Que tengas una Feliz Navidad y un próspero año!';
+            } else if (score === 2) {
+                resultEmoji.textContent = '🎄🎶';
+                resultMessage.textContent = '¡Muy bien hecho! Conoces muy bien la historia detrás de este clásico navideño. ¡A celebrar con música!';
+            } else if (score === 1) {
+                resultEmoji.textContent = '🎅✨';
+                resultMessage.textContent = '¡Buen intento! Ya aprendiste un par de datos nuevos para compartir en la cena de Nochebuena.';
+            } else {
+                resultEmoji.textContent = '☃️🎵';
+                resultMessage.textContent = '¡No pasa nada! Lo importante es el espíritu navideño. ¡Inténtalo de nuevo ahora que conoces los secretos de la canción!';
+            }
+        }
+
+        /**
+         * Reinicia el juego desde cero
+         */
+        function restartGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreBadge.textContent = 'Puntos: 0';
+            resultScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            loadQuestion();
+        }
+
+        // Event Listeners
+        nextBtn.addEventListener('click', handleNext);
+        restartBtn.addEventListener('click', restartGame);
+
+        // Inicializar aplicación al cargar
+        window.addEventListener('DOMContentLoaded', () => {
+            createFestiveBackground();
+            loadQuestion();
+        });
+    </script>
+</body>
+</html>
